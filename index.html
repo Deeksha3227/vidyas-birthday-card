@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Special Birthday Card for Vidya</title>
+    <!-- Load Tailwind CSS --><script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom Fonts for the Old Aesthetic */
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Dancing+Script:wght@400..700&family=Charm:wght@400;700&display=swap');
+        
+        /* Font Fallback: Playfair Display for main text (elegant serif), Dancing Script for headers, Charm for flowing script */
+
+
+        /* Color Palette & Font Variables (Editable for you later!) */
+        :root {
+            --primary-yellow: #DAA520; /* Goldenrod for Sunflower */
+            --paper-cream: #FFFDD0; /* Creamy off-white paper */
+            --old-red: #A52A2A; /* Deep Brown-Red for accents */
+            --text-dark: #3e2723; /* Dark Brown Text */
+            --bg-aged: #F5E5C9; /* Aged background color */
+            --font-primary: 'Playfair Display', serif; /* Elegant serif for main text */
+            --font-script: 'Dancing Script', cursive; /* Fancy heading font */
+            --font-secondary-script: 'Charm', cursive; /* More flowing script for some elements */
+            --distress-brown: #8B4513; /* Saddle Brown for distressed paper */
+            --muted-pink: #DDA0DD; /* Plum / Muted Pink */
+            --bougainvillea-red: #C51F3D; /* Deep Bougainvillea Red */
+        }
+
+        body {
+            font-family: var(--font-primary);
+            background-color: var(--bg-aged);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            perspective: 1500px; /* Needed for 3D effect */
+            overflow: hidden; /* Prevent mobile scroll on flip */
+        }
+
+        /* --- CARD STRUCTURE (Page Turn) --- */
+        .card-wrapper {
+            /* Using fluid units for full screen visibility */
+            width: 90vw; /* Increased from 85vw for mobile screens */
+            max-width: 900px;
+            height: 90vh; /* Increased from 80vh for mobile screens */
+            max-height: 700px;
+            position: relative;
+            transition: opacity 0.5s;
+            cursor: pointer;
+            opacity: 0; /* Starts invisible, JS makes it visible after login */
+        }
+        
+        /* The INSIDE SPREAD is the stationary back panel, always visible once cover opens */
+        .card-spread {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            /* NEW GINGHAM BACKGROUND: Uses SVG Data URI for the yellow/white pattern */
+            /* Colors are Light Yellow (#FFD700) and Paper Cream (#FFFDD0) in 10x10 squares, tiling 20x20 */
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Crect width='10' height='10' fill='%23FFD700'/%3E%3Crect x='10' y='10' width='10' height='10' fill='%23FFD700'/%3E%3Crect x='10' width='10' height='10' fill='%23FFFDD0'/%3E%3Crect y='10' width='10' height='10' fill='%23FFFDD0'/%3E%3C/svg%3E") repeat;
+            border-radius: 1rem;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+            display: flex; /* To arrange left and right pages */
+        }
+
+        /* The COVER LEAF is the element that rotates 180 degrees */
+        .cover-leaf {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 50%; /* Only covers the left half (the front page) */
+            height: 100%;
+            transform-origin: left center; /* Pivots from the left edge (the spine) */
+            transition: transform 1.2s cubic-bezier(0.4, 0.0, 0.2, 1);
+            transform: rotateY(0deg); /* Start closed */
+            background-color: var(--old-red); /* Main cover color */
+            border-radius: 1rem 0 0 1rem; /* Rounded only on the outer edge */
+            z-index: 10; /* Sits on top */
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            
+            /* Center content inside this half-width leaf */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+            
+            /* The back of the cover leaf is the reverse color */
+            backface-visibility: hidden;
+            overflow: hidden; /* For absolute positioned elements */
+        }
+
+        /* State when the cover is open */
+        .cover-leaf.is-open {
+            transform: rotateY(-180deg); /* Flips open 180 degrees to the left */
+        }
+
+        /* --- INSIDE PAGE STYLING (To allow gingham to show through) --- */
+        .page {
+            height: 100%;
+            color: var(--text-dark);
+            overflow-y: auto;
+            position: relative; /* For absolute positioning of elements */
+            flex: 1; /* Each page takes half the width */
+        }
+
+        .page-left {
+            padding: 1.5rem;
+            padding-right: 0.75rem; /* More space for the spine */
+            /* Set to semi-transparent paper to let gingham show through */
+            background-color: rgba(255, 253, 208, 0.8); /* paper-cream with 80% opacity */
+            background-size: cover;
+            border-right: 1px solid rgba(0, 0, 0, 0.1);
+            font-family: var(--font-primary);
+            overflow: hidden; /* For internal absolute positioning */
+        }
+        
+        .page-right {
+            padding: 1.5rem;
+            padding-left: 0.75rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around; /* Distribute items */
+            align-items: center;
+            /* Set to semi-transparent paper to let gingham show through */
+            background-color: rgba(248, 245, 233, 0.8); /* F8F5E9 with 80% opacity */
+            position: relative;
+            overflow: hidden;
+            font-family: var(--font-primary);
+        }
+        
+        /* --- RIGHT PAGE ELEMENTS --- */
+        .torn-paper-box {
+            background-color: var(--paper-cream);
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            padding: 1rem;
+            margin: 1rem;
+            box-shadow: 3px 3px 8px rgba(0,0,0,0.15);
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            /* Torn edge effect (simplified) */
+            border-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><path d="M0,0 L10,5 L0,10 Z" fill="%23E0DCD1" /></svg>') 10 stretch;
+            background: var(--paper-cream);
+            border: none; /* Remove default border to use border-image */
+            max-width: 90%; /* Adjust for better responsiveness */
+        }
+        .torn-paper-box::before {
+            content: '';
+            position: absolute;
+            top: -5px; left: -5px; right: -5px; bottom: -5px;
+            border: 1px dashed rgba(0,0,0,0.1);
+            border-radius: 5px;
+            z-index: -1;
+        }
+
+        .flower-accent-bg {
+            position: absolute;
+            bottom: -20px;
+            right: -20px;
+            width: 180px; /* Slightly larger */
+            height: 180px; /* Slightly larger */
+            opacity: 0.5; /* More visible */
+            transform: rotate(-25deg); /* More rotation */
+            z-index: 1;
+        }
+        .flower-accent-bg path {
+            fill: var(--muted-pink);
+        }
+
+        /* New Sunflower Styles for various placements */
+        .sunflower-decorative {
+            position: absolute;
+            opacity: 0.3; /* Subtle background */
+            z-index: 0;
+        }
+        .sunflower-decorative path, .sunflower-decorative circle {
+            fill: var(--primary-yellow);
+        }
+
+        .sunflower-cover-top-right {
+            top: 10px;
+            right: 10px;
+            width: 80px;
+            height: 80px;
+            opacity: 0.8;
+            transform: rotate(15deg);
+        }
+
+        .sunflower-page-left-top {
+            top: 5px;
+            left: -15px; /* Partially off-page */
+            width: 100px;
+            height: 100px;
+            transform: rotate(-10deg);
+        }
+        .sunflower-page-left-bottom {
+            bottom: 5px;
+            right: -15px; /* Partially off-page */
+            width: 120px;
+            height: 120px;
+            transform: rotate(20deg);
+        }
+        .sunflower-page-right-top {
+            top: 5px;
+            left: -15px; /* Partially off-page */
+            width: 100px;
+            height: 100px;
+            transform: rotate(-5deg);
+        }
+
+
+        /* --- CAKE & TEXT ANIMATIONS --- */
+        
+        /* Flame Animation */
+        @keyframes flicker {
+            0%, 100% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.05); opacity: 1; }
+        }
+
+        .flame-animation {
+            animation: flicker 0.5s ease-in-out infinite alternate;
+            filter: drop-shadow(0 0 5px var(--primary-yellow));
+        }
+
+        /* Happy Birthday Text Pop */
+        @keyframes popup {
+            0% { transform: scale(0.8); opacity: 0; }
+            50% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .bday-text-animation {
+            animation: popup 1s ease-out 1s forwards;
+            opacity: 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        /* Login Screen */
+        #login-screen {
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 20;
+            display: flex;
+        }
+
+        /* Simple Sunflower SVG (reusable) */
+        .sunflower-svg {
+            position: absolute;
+            /* Default styles, can be overridden by specific classes */
+            fill: var(--primary-yellow);
+            opacity: 0.3;
+        }
+
+        /* Basic Sunflower SVG - Reusable */
+        .sunflower-petal {
+            fill: var(--primary-yellow);
+        }
+        .sunflower-center {
+            fill: #8B4513; /* Dark brown for the center */
+        }
+    </style>
+</head>
+<body class="p-4">
+
+    <!-- 1. LOGIN SCREEN --><div id="login-screen" class="absolute inset-0 flex flex-col justify-center items-center">
+        <div class="bg-white p-8 rounded-xl shadow-2xl max-w-sm w-full text-center">
+            <h2 class="text-3xl font-black text-yellow-600 mb-4 font-['Dancing Script']">
+                A Secret for Vidya
+            </h2>
+            <p class="text-gray-600 mb-4">
+                Enter the secret key to open the card.
+            </p>
+            <input type="password" id="password-input" class="w-full p-3 mb-4 border-2 border-yellow-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-yellow-500" placeholder="Secret Key">
+            <button onclick="checkPassword()" class="w-full bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-3 px-4 rounded-lg transition duration-300 shadow-md">
+                Open Card
+            </button>
+            <p id="password-error" class="text-sm text-red-500 mt-3 hidden">Incorrect key, please try again.</p>
+        </div>
+    </div>
+
+    <!-- 2. CARD CONTAINER (Main stationary body) --><div id="card-wrapper" class="card-wrapper opacity-0" onclick="handleTap()">
+
+        <!-- A. INSIDE SPREAD (The two stationary internal pages) --><div id="card-spread" class="card-spread">
+            
+            <!-- Left Page: The Personalized Message --><div class="page page-left">
+                <!-- Sunflower accent for left page (top) --><svg class="sunflower-svg sunflower-page-left-top" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="50" cy="50" r="20" class="sunflower-center"/>
+                    <path class="sunflower-petal" d="M50,30 L60,10 L50,0 L40,10 Z"/>
+                    <path class="sunflower-petal" d="M70,50 L90,40 L100,50 L90,60 Z"/>
+                    <path class="sunflower-petal" d="M50,70 L60,90 L50,100 L40,90 Z"/>
+                    <path class="sunflower-petal" d="M30,50 L10,60 L0,50 L10,40 Z"/>
+                    <path class="sunflower-petal" d="M64.14,35.86 L78.28,21.72 L70.71,14.14 L56.57,28.28 Z"/>
+                    <path class="sunflower-petal" d="M64.14,64.14 L78.28,78.28 L70.71,85.86 L56.57,71.72 Z"/>
+                    <path class="sunflower-petal" d="M35.86,64.14 L21.72,78.28 L14.14,70.71 L28.28,56.57 Z"/>
+                    <path class="sunflower-petal" d="M35.86,35.86 L21.72,21.72 L14.14,28.28 L28.28,42.43 Z"/>
+                </svg>
+
+                <h3 class="text-4xl font-['Dancing Script'] text-yellow-800 mb-6 text-center">
+                    My Dearest Vidya,
+                </h3>
+                <!-- Content is set to text-base (16px) -->
+                <p class="text-base leading-relaxed mb-2 text-justify font-['Playfair Display']">
+                    **To my incredible childhood friend, Vidya,** this day is a celebration of all the history we share. From those early days to now, you've been my constant, my light, and my best friend for all time, just like the sunflower that faithfully follows the sun. Thank you for every laugh, every secret, and every shared memory.
+                </p>
+                <!-- Content is set to text-base (16px) -->
+                <p class="text-base leading-relaxed mb-4 text-justify font-['Playfair Display']">
+                    This card might be simple, but the love it carries is anything but. Wishing you a day filled with the brightest yellow and the sweetest joy. May your year ahead be filled with everything wonderful that you deserve!
+                </p>
+                <!-- Sign-off is set to text-lg (18px) -->
+                <p class="text-lg font-bold mt-6 text-right font-['Charm']">
+                    Love Always,<br>Deeksha
+                </p>
+                
+                <!-- Sunflower accent for left page (bottom) --><svg class="sunflower-svg sunflower-page-left-bottom" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="50" cy="50" r="20" class="sunflower-center"/>
+                    <path class="sunflower-petal" d="M50,30 L60,10 L50,0 L40,10 Z"/>
+                    <path class="sunflower-petal" d="M70,50 L90,40 L100,50 L90,60 Z"/>
+                    <path class="sunflower-petal" d="M50,70 L60,90 L50,100 L40,90 Z"/>
+                    <path class="sunflower-petal" d="M30,50 L10,60 L0,50 L10,40 Z"/>
+                    <path class="sunflower-petal" d="M64.14,35.86 L78.28,21.72 L70.71,14.14 L56.57,28.28 Z"/>
+                    <path class="sunflower-petal" d="M64.14,64.14 L78.28,78.28 L70.71,85.86 L56.57,71.72 Z"/>
+                    <path class="sunflower-petal" d="M35.86,64.14 L21.72,78.28 L14.14,70.71 L28.28,56.57 Z"/>
+                    <path class="sunflower-petal" d="M35.86,35.86 L21.72,21.72 L14.14,28.28 L28.28,42.43 Z"/>
+                </svg>
+            </div>
+
+            <!-- Right Page: Image/Background & Poem Space --><div class="page page-right">
+                <!-- Sunflower accent for right page (top) --><svg class="sunflower-svg sunflower-page-right-top" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="50" cy="50" r="20" class="sunflower-center"/>
+                    <path class="sunflower-petal" d="M50,30 L60,10 L50,0 L40,10 Z"/>
+                    <path class="sunflower-petal" d="M70,50 L90,40 L100,50 L90,60 Z"/>
+                    <path class="sunflower-petal" d="M50,70 L60,90 L50,100 L40,90 Z"/>
+                    <path class="sunflower-petal" d="M30,50 L10,60 L0,50 L10,40 Z"/>
+                    <path class="sunflower-petal" d="M64.14,35.86 L78.28,21.72 L70.71,14.14 L56.57,28.28 Z"/>
+                    <path class="sunflower-petal" d="M64.14,64.14 L78.28,78.28 L70.71,85.86 L56.57,71.72 Z"/>
+                    <path class="sunflower-petal" d="M35.86,64.14 L21.72,78.28 L14.14,70.71 L28.28,56.57 Z"/>
+                    <path class="sunflower-petal" d="M35.86,35.86 L21.72,21.72 L14.14,28.28 L28.28,42.43 Z"/>
+                </svg>
+
+                <div class="torn-paper-box max-w-[80%]">
+                    <h3 class="text-2xl font-['Dancing Script'] text-yellow-700 mb-2">
+                        A Loving Thought
+                    </h3>
+                    <!-- Loving thought is set to text-sm (14px) -->
+                    <p class="text-sm text-justify font-['Charm'] leading-relaxed">
+                        May your special day be as bright and beautiful as your are. Here’s to many more years of shared laughter, unwavering support, and sunshine in our lives. Happy Birthday!
+                    </p>
+                </div>
+
+                <!-- Large decorative sunflower on the bottom right (now more sunflower-like) --><svg class="flower-accent-bg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="50" cy="50" r="20" class="sunflower-center"/>
+                    <path class="sunflower-petal" d="M50,30 L60,10 L50,0 L40,10 Z"/>
+                    <path class="sunflower-petal" d="M70,50 L90,40 L100,50 L90,60 Z"/>
+                    <path class="sunflower-petal" d="M50,70 L60,90 L50,100 L40,90 Z"/>
+                    <path class="sunflower-petal" d="M30,50 L10,60 L0,50 L10,40 Z"/>
+                    <path class="sunflower-petal" d="M64.14,35.86 L78.28,21.72 L70.71,14.14 L56.57,28.28 Z"/>
+                    <path class="sunflower-petal" d="M64.14,64.14 L78.28,78.28 L70.71,85.86 L56.57,71.72 Z"/>
+                    <path class="sunflower-petal" d="M35.86,64.14 L21.72,78.28 L14.14,70.71 L28.28,56.57 Z"/>
+                    <path class="sunflower-petal" d="M35.86,35.86 L21.72,21.72 L14.14,28.28 L28.28,42.43 Z"/>
+                </svg>
+            </div>
+        </div>
+
+        <!-- B. COVER LEAF (Rotates to open/close) --><div id="cover-leaf" class="cover-leaf">
+            <!-- New Sunflower for cover top right --><svg class="sunflower-svg sunflower-cover-top-right absolute top-4 right-4" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="50" cy="50" r="20" class="sunflower-center"/>
+                <path class="sunflower-petal" d="M50,30 L60,10 L50,0 L40,10 Z"/>
+                <path class="sunflower-petal" d="M70,50 L90,40 L100,50 L90,60 Z"/>
+                <path class="sunflower-petal" d="M50,70 L60,90 L50,100 L40,90 Z"/>
+                <path class="sunflower-petal" d="M30,50 L10,60 L0,50 L10,40 Z"/>
+                <path class="sunflower-petal" d="M64.14,35.86 L78.28,21.72 L70.71,14.14 L56.57,28.28 Z"/>
+                <path class="sunflower-petal" d="M64.14,64.14 L78.28,78.28 L70.71,85.86 L56.57,71.72 Z"/>
+                <path class="sunflower-petal" d="M35.86,64.14 L21.72,78.28 L14.14,70.71 L28.28,56.57 Z"/>
+                <path class="sunflower-petal" d="M35.86,35.86 L21.72,21.72 L14.14,28.28 L28.28,42.43 Z"/>
+            </svg>
+
+            <h1 class="text-6xl font-black text-white mb-8 font-['Dancing Script'] bday-text-animation">
+                Happy Birthday, Vidya!
+            </h1>
+            
+            <!-- Chocolate Cake and Candle SVG --><svg viewBox="0 0 100 100" class="w-64 h-64">
+                <!-- Cake Layers (Chocolate) --><rect x="25" y="70" width="50" height="15" rx="5" fill="#5D4037" />
+                <rect x="28" y="55" width="44" height="15" rx="3" fill="#6D4C41" />
+                <!-- Icing --><path d="M25,70 Q 30,65 35,70 T 45,70 T 55,70 T 65,70 T 75,70" fill="#4E342E" />
+                <path d="M28,55 Q 32,50 38,55 T 48,55 T 58,55 T 72,55" fill="#4E342E" />
+
+                <!-- Candle --><rect x="48" y="35" width="4" height="20" fill="white" />
+                
+                <!-- Flame --><path class="flame-animation" d="M50,30 Q52,25 54,30 T50,35 Q46,30 50,30 Z" fill="var(--primary-yellow)" stroke="#FF4500" stroke-width="0.5" />
+                
+                <!-- Small decorative sunflower for cover bottom right -->
+            </svg>
+            
+            <p class="mt-8 text-xl text-white font-bold tracking-widest uppercase">
+                Tap to Open
+            </p>
+        </div>
+    </div>
+
+    <!-- JavaScript Logic --><script>
+        // --- CONFIGURATION ---
+        const SECRET_PASSWORD = "vidya"; // <--- EDIT THIS PASSWORD!
+        const cardWrapper = document.getElementById('card-wrapper');
+        const coverLeaf = document.getElementById('cover-leaf');
+        const loginScreen = document.getElementById('login-screen');
+        const passwordInput = document.getElementById('password-input');
+        const passwordError = document.getElementById('password-error');
+        
+        let currentState = 'login'; // Tracks 'login', 'closed', or 'open'
+        let isCardOpen = false; // New variable for managing the page turn state
+
+        // --- PASSWORD CHECK LOGIC ---
+        function checkPassword() {
+            if (passwordInput.value.toLowerCase() === SECRET_PASSWORD) {
+                // Successful login
+                loginScreen.style.display = 'none';
+                cardWrapper.style.opacity = '1';
+                currentState = 'closed'; // Card is now visible and closed
+                isCardOpen = false;
+            } else {
+                // Failed login
+                passwordError.classList.remove('hidden');
+                passwordInput.value = '';
+                // Hide error after 3 seconds
+                setTimeout(() => passwordError.classList.add('hidden'), 3000);
+            }
+        }
+
+        // --- CARD TAP/FLIP LOGIC (Page Turn) ---
+        function handleTap() {
+            if (currentState === 'login') return; // Cannot tap if not logged in
+
+            if (!isCardOpen) {
+                // Open the card: Cover swings open 180 degrees
+                coverLeaf.classList.add('is-open');
+                isCardOpen = true;
+                currentState = 'open';
+            } else {
+                // Close the card: Cover swings back
+                coverLeaf.classList.remove('is-open');
+                isCardOpen = false;
+                currentState = 'closed';
+            }
+        }
+    </script>
+
+</body>
+</html>
